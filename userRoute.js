@@ -4,6 +4,7 @@ import {
   UserSignIn,
   getUserProfile,
   userLogout,
+  forgotPassword,
 } from "./controller/controller.js";
 import { verifyToken } from "./middleware/auth.js";
 
@@ -14,5 +15,6 @@ userRoute.post("/signin", UserSignIn);
 userRoute.get("/profile", verifyToken, getUserProfile);
 userRoute.get("/me", verifyToken, getUserProfile);
 userRoute.post("/logout", userLogout);
+userRoute.post("/forgot-password", forgotPassword);
 
 export default userRoute;

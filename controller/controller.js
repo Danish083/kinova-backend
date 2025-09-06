@@ -267,3 +267,61 @@ export const userLogout = async function (req, res, next) {
     next(error);
   }
 };
+
+export const forgotPassword = async function (req, res, next) {
+  try {
+    const { email, newPassword, confirmPassword } = req.body;
+
+    if (!email || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        message: "Email, newPassword, and confirmPassword are required",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        message: "Passwords do not match",
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        message: "Enter a valid email address",
+      });
+    }
+
+    const adminDb = getAdminFirestoreInstance();
+
+    const usersRef = adminDb.collection("users");
+    const querySnapshot = await usersRef
+      .where("email", "==", email.toLowerCase().trim())
+      .get();
+
+    if (querySnapshot.empty) {
+      return res.status(404).json({
+        message: "No user found with this email",
+      });
+    }
+
+    const userDoc = querySnapshot.docs[0];
+    const hashPass = await bcrypt.hash(newPassword, 5);
+
+    await userDoc.ref.update({
+      password: hashPass,
+      updatedAt: new Date(),
+    });
+
+    res.status(200).json({
+      message: "Password updated successfully",
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    next(error);
+  }
+};
